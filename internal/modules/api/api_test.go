@@ -375,7 +375,7 @@ func TestAPI(t *testing.T) {
 			token:     AdminToken,
 			svcMethod: "UsersDelete",
 			svcInput:  service.UsersDeleteInput{Name: "user1"},
-			svcResult: &service.UsersDeleteOutput{Name: "user1"},
+			svcResult: &service.UsersDeleteOutput{Name: "user1", APIToken: new("secret")},
 			status:    http.StatusOK,
 			wantBody:  &service.User{Name: "user1"},
 		},
@@ -550,7 +550,7 @@ func TestAPI(t *testing.T) {
 				svc.On(tt.svcMethod, args...).Return(tt.svcResult, tt.svcErr)
 			}
 
-			api, err := api.New(&api.Config{Admin: AdminToken}, slog.New(slog.DiscardHandler), nil, svc)
+			api, err := api.New(&api.Config{Admin: AdminToken}, slog.New(slog.DiscardHandler), nil, svc, false)
 			require.NoError(t, err)
 
 			srv := httptest.NewServer(api.Handler())
@@ -603,7 +603,7 @@ func TestAPI_CallerRemoteIP(t *testing.T) {
 	})
 	svc.On("ProfileGet", hasRemoteIP).Return(&service.ProfileGetOutput{Name: "user1"}, nil)
 
-	api, err := api.New(&api.Config{Admin: AdminToken}, slog.New(slog.DiscardHandler), nil, svc)
+	api, err := api.New(&api.Config{Admin: AdminToken}, slog.New(slog.DiscardHandler), nil, svc, false)
 	require.NoError(t, err)
 
 	srv := httptest.NewServer(api.Handler())

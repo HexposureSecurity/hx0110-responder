@@ -297,6 +297,7 @@ func Run(
 
 	controllers, notifiers, err := Modules(
 		&cfg.Modules,
+		cfg.Audit.Enabled,
 		log,
 		tel,
 		tlsConfig,

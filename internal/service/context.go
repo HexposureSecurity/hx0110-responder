@@ -8,10 +8,11 @@ import "context"
 // name and social IDs — so consumers like auditsvc don't have to re-query the
 // user from the database.
 type Caller struct {
-	UserID   int64
-	UserName string
-	IsAdmin  bool
-	Source   AuditSource
+	UserID      int64
+	UserName    string
+	IsAdmin     bool
+	AuditReader bool // Dedicated read-only key, without a user account.
+	Source      AuditSource
 
 	TelegramID *int64
 	LarkID     *string
@@ -19,6 +20,11 @@ type Caller struct {
 
 	// RemoteIP is the client IP address, set for API requests only.
 	RemoteIP *string
+}
+
+// CanReadAuditChanges grants access only to the administrative summary.
+func (c Caller) CanReadAuditChanges() bool {
+	return c.IsAdmin || c.AuditReader
 }
 
 type callerCtxKey struct{}

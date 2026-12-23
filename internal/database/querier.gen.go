@@ -9,6 +9,7 @@ import (
 )
 
 type Querier interface {
+	AuditChanges(ctx context.Context, afterID int64, pageLimit int64) ([]*AuditChangesRow, error)
 	AuditRecordsCreate(ctx context.Context, arg AuditRecordsCreateParams) (*AuditRecord, error)
 	AuditRecordsGetByID(ctx context.Context, id int64) (*AuditRecord, error)
 	AuditRecordsList(ctx context.Context, arg AuditRecordsListParams) ([]*AuditRecord, error)

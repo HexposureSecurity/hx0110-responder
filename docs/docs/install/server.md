@@ -150,6 +150,9 @@ enabled = ["api", "telegram", "lark", "slack"]
 [modules.api]
 # Admin user token. Generate a random one using the command: `openssl rand -hex 16`
 admin = "<TOKEN>"
+# Optional read-only key for the administrative audit feed.
+# Generate a separate secret with openssl rand -hex 32 or set SONAR_MODULES_API_AUDIT_TOKEN.
+# audit_token = ""
 
 # Telegram configuration.
 [modules.telegram]

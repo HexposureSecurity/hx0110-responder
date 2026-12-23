@@ -1,0 +1,223 @@
+openapi: 3.0.3
+info:
+  title: Sonar — административная интеграция
+  version: 1.0.0
+  description: Проверка доступа, журнал административных изменений и управление пользователями.
+servers:
+  - url: https://{host}:{port}
+    variables:
+      host:
+        default: sonar.example.org
+      port:
+        default: '31337'
+security:
+  - bearerAuth: []
+paths:
+  /integration/v1/me:
+    get:
+      operationId: getIntegrationIdentity
+      summary: Проверить ключ и состояние записи аудита
+      responses:
+        '200':
+          description: Доступ проверен
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [name, isAdmin, canReadAudit, auditEnabled]
+                properties:
+                  name: {type: string, description: Пустая строка для отдельного ключа аудита}
+                  isAdmin: {type: boolean}
+                  canReadAudit: {type: boolean}
+                  auditEnabled: {type: boolean}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+  /integration/v1/audit:
+    get:
+      operationId: listAuditChanges
+      summary: Получить изменения в порядке возрастания ID
+      description: Доступно администратору и по отдельному ключу аудита. Входящие сетевые события исключены.
+      parameters:
+        - name: after
+          in: query
+          description: Вернуть записи строго после этого ID. Передавайте nextAfter без округления.
+          schema: {$ref: '#/components/schemas/Cursor'}
+          example: '0'
+        - name: limit
+          in: query
+          schema: {type: integer, minimum: 1, maximum: 200, default: 50}
+      responses:
+        '200':
+          description: Страница журнала
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, nextAfter, hasMore]
+                properties:
+                  items:
+                    type: array
+                    items: {$ref: '#/components/schemas/AuditChange'}
+                  nextAfter: {$ref: '#/components/schemas/Cursor'}
+                  hasMore: {type: boolean}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '500': {$ref: '#/components/responses/InternalError'}
+  /users:
+    get:
+      operationId: listUsers
+      summary: Получить список пользователей от имени администратора
+      description: Возвращает учётные записи любых ролей. Требуется ключ администратора.
+      parameters:
+        - name: name
+          in: query
+          description: Фрагмент имени без учёта регистра. Поддерживаются шаблоны PostgreSQL ILIKE.
+          schema: {type: string}
+        - name: page
+          in: query
+          schema: {type: integer, minimum: 1, default: 1}
+        - name: perPage
+          in: query
+          schema: {type: integer, minimum: 1, default: 10}
+      responses:
+        '200':
+          description: Список без токенов
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: '#/components/schemas/User'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '500': {$ref: '#/components/responses/InternalError'}
+    post:
+      operationId: createUser
+      summary: Создать пользователя от имени администратора
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: {type: string, minLength: 1}
+                isAdmin: {type: boolean, default: false}
+                apiToken: {type: string, description: При отсутствии сервер сгенерирует секрет}
+                telegramId: {type: integer, format: int64}
+                slackId: {type: string}
+                larkId: {type: string}
+            example: {name: reports-reader, isAdmin: false}
+      responses:
+        '201':
+          description: Созданная учётная запись. Сохраните apiToken в хранилище секретов.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/User'
+                  - type: object
+                    required: [apiToken]
+                    properties:
+                      apiToken: {type: string}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '409':
+          description: Имя уже занято
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '422': {$ref: '#/components/responses/Validation'}
+        '500': {$ref: '#/components/responses/InternalError'}
+  /users/{name}:
+    delete:
+      operationId: deleteUser
+      summary: Удалить учётную запись от имени администратора
+      description: Каскадное удаление затрагивает связанные данные и пользователей, которых создала эта учётная запись.
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema: {type: string, minLength: 1}
+      responses:
+        '200':
+          description: Удалённая учётная запись без токена
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/User'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404':
+          description: Имя не найдено
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '422': {$ref: '#/components/responses/Validation'}
+        '500': {$ref: '#/components/responses/InternalError'}
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+  schemas:
+    Cursor:
+      type: string
+      pattern: '^[0-9]{1,19}$'
+      description: Десятичное целое от 0 до 9223372036854775807 в виде строки
+    AuditChange:
+      type: object
+      required: [id, uuid, createdAt, action, resourceType, source, actorName]
+      properties:
+        id: {$ref: '#/components/schemas/Cursor'}
+        uuid: {type: string, format: uuid}
+        createdAt: {type: string, format: date-time}
+        action: {type: string, enum: [create, update, delete]}
+        resourceType: {type: string, enum: [user, payload, dns_record, http_route]}
+        source: {type: string, enum: [api, telegram, lark, slack, system]}
+        actorName: {type: string}
+        userName: {type: string, description: Имя изменённой учётной записи при наличии}
+    User:
+      type: object
+      required: [name, isAdmin, createdAt]
+      properties:
+        name: {type: string}
+        isAdmin: {type: boolean}
+        createdAt: {type: string, format: date-time}
+        telegramId: {type: integer, format: int64}
+        slackId: {type: string}
+        larkId: {type: string}
+    Error:
+      type: object
+      required: [message]
+      properties:
+        message: {type: string}
+        problems:
+          type: object
+          additionalProperties: {type: string}
+  responses:
+    BadRequest:
+      description: Проверьте параметры или JSON
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+    Unauthorized:
+      description: Отсутствует или не распознан ключ
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+    Forbidden:
+      description: Недостаточно прав
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+    Validation:
+      description: Ошибки полей в problems
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+    InternalError:
+      description: Внутренняя ошибка сервера
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}

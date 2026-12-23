@@ -472,7 +472,7 @@ func TestClientRoundTrip(t *testing.T) {
 				svc.On(tt.svcMethod, args...).Return(tt.svcResult, tt.svcErr)
 			}
 
-			api, err := api.New(&api.Config{}, slog.New(slog.DiscardHandler), nil, svc)
+			api, err := api.New(&api.Config{}, slog.New(slog.DiscardHandler), nil, svc, false)
 			require.NoError(t, err)
 
 			srv := httptest.NewServer(api.Handler())

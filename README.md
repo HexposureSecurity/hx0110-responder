@@ -11,3 +11,9 @@ It is similar to [Burp Collaborator](https://portswigger.net/burp/documentation/
 
 See the docs for details: https://nt0xa.github.io/sonar/
 
+## Интеграция с вашей системой
+
+[Руководство на русском](docs/docs/guides/integration-api.md) · [OpenAPI 3.0](docs/static/integration.openapi.yaml)
+
+Через HTTPS можно проверить права ключа, управлять пользователями и забирать журнал административных изменений. Для чтения журнала есть отдельный ключ. Входящие запросы и вложения из Telegram в эту выгрузку не входят.
+

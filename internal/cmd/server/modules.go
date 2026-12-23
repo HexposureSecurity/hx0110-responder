@@ -64,6 +64,7 @@ func (c ModulesConfig) Validate() valid.Problems {
 
 func Modules(
 	cfg *ModulesConfig,
+	auditEnabled bool,
 	log *slog.Logger,
 	tel telemetry.Telemetry,
 	tls *tls.Config,
@@ -88,7 +89,7 @@ func Modules(
 			m, err = telegram.New(&cfg.Telegram, log.With("package", "telegram"), tel, svc, domain)
 
 		case "api":
-			m, err = api.New(&cfg.API, log.With("package", "api"), tls, svc)
+			m, err = api.New(&cfg.API, log.With("package", "api"), tls, svc, auditEnabled)
 
 		case "lark":
 			m, err = lark.New(&cfg.Lark, log.With("package", "lark"), tel, tls, svc, domain)

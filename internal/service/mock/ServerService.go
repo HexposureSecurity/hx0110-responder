@@ -14,6 +14,36 @@ type ServerService struct {
 	mock.Mock
 }
 
+// AuditChanges provides a mock function with given fields: _a0, _a1
+func (_m *ServerService) AuditChanges(_a0 context.Context, _a1 service.AuditChangesInput) (*service.AuditChangesOutput, error) {
+	ret := _m.Called(_a0, _a1)
+
+	if len(ret) == 0 {
+		panic("no return value specified for AuditChanges")
+	}
+
+	var r0 *service.AuditChangesOutput
+	var r1 error
+	if rf, ok := ret.Get(0).(func(context.Context, service.AuditChangesInput) (*service.AuditChangesOutput, error)); ok {
+		return rf(_a0, _a1)
+	}
+	if rf, ok := ret.Get(0).(func(context.Context, service.AuditChangesInput) *service.AuditChangesOutput); ok {
+		r0 = rf(_a0, _a1)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*service.AuditChangesOutput)
+		}
+	}
+
+	if rf, ok := ret.Get(1).(func(context.Context, service.AuditChangesInput) error); ok {
+		r1 = rf(_a0, _a1)
+	} else {
+		r1 = ret.Error(1)
+	}
+
+	return r0, r1
+}
+
 // AuditRecordsGet provides a mock function with given fields: _a0, _a1
 func (_m *ServerService) AuditRecordsGet(_a0 context.Context, _a1 service.AuditRecordsGetInput) (*service.AuditRecordsGetOutput, error) {
 	ret := _m.Called(_a0, _a1)

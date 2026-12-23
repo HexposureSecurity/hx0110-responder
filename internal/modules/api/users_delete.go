@@ -15,5 +15,6 @@ func (api *API) UsersDelete(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	u.APIToken = nil
 	api.encodeJSON(w, http.StatusOK, u)
 }

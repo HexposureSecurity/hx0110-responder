@@ -137,3 +137,20 @@ func TestAuditRecordsList_FilterAndPagination(t *testing.T) {
 	require.Len(t, byTime, 1)
 	assert.EqualValues(t, 3, byTime[0].ID)
 }
+
+func TestAuditChangesExcludesEvents(t *testing.T) {
+	setup(t)
+	defer teardown(t)
+
+	entry, err := db.AuditRecordsCreate(t.Context(), database.AuditRecordsCreateParams{
+		Action:        database.AuditRecordActionTypeCreate,
+		ResourceType:  database.AuditRecordResourceTypeEvent,
+		Source:        database.AuditRecordSourceTypeSystem,
+		ActorMetadata: database.AuditActorMetadata{},
+		Resource:      database.AuditResource(`{}`),
+	})
+	require.NoError(t, err)
+	rows, err := db.AuditChanges(t.Context(), entry.ID-1, 10)
+	require.NoError(t, err)
+	require.Empty(t, rows)
+}

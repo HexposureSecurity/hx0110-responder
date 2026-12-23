@@ -10,9 +10,10 @@ import (
 )
 
 type API struct {
-	cfg *Config
-	log *slog.Logger
-	tls *tls.Config
+	cfg          *Config
+	log          *slog.Logger
+	tls          *tls.Config
+	auditEnabled bool
 
 	// ServerService (not plain Service) because the auth middleware needs the
 	// AuthContext* identity resolvers.
@@ -24,12 +25,14 @@ func New(
 	log *slog.Logger,
 	tls *tls.Config,
 	svc service.ServerService,
+	auditEnabled bool,
 ) (*API, error) {
 	return &API{
-		cfg: cfg,
-		log: log,
-		tls: tls,
-		svc: svc,
+		cfg:          cfg,
+		log:          log,
+		tls:          tls,
+		svc:          svc,
+		auditEnabled: auditEnabled,
 	}, nil
 }
 

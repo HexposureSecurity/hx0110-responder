@@ -34,3 +34,12 @@ WHERE
 ORDER BY id DESC
 LIMIT @page_limit
 OFFSET @page_offset;
+
+-- name: AuditChanges :many
+SELECT id, uuid, created_at, action, resource_type, source, actor_name,
+  CASE WHEN resource_type = 'user' THEN COALESCE(resource->>'name', '') ELSE '' END::text AS user_name
+FROM audit_records
+WHERE id > @after_id
+  AND resource_type IN ('user', 'payload', 'dns_record', 'http_route')
+ORDER BY id
+LIMIT @page_limit;

@@ -33,6 +33,7 @@ type LarkProvisionUser interface {
 // since identity resolution happens on the server.
 type ServerService interface {
 	Service
+	AuditChanges
 
 	AuthContextByAPIToken
 	AuthContextByTelegramID

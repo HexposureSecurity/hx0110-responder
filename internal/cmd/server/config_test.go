@@ -56,6 +56,7 @@ enabled = ["api", "telegram", "lark"]
 
 [modules.api]
 admin = "<TOKEN>"
+audit_token = "test-audit-reader-0000000000000001"
 
 [modules.telegram]
 admin = 1337
@@ -117,6 +118,7 @@ verification_token = "<VERIFICATION_TOKEN>"
 
 	// Test API
 	assert.Equal(t, "<TOKEN>", cfg.Modules.API.Admin)
+	assert.Equal(t, "test-audit-reader-0000000000000001", cfg.Modules.API.AuditToken)
 
 	// Test Telegram module config
 	assert.EqualValues(t, 1337, cfg.Modules.Telegram.Admin)
@@ -159,6 +161,7 @@ func TestConfig_Env(t *testing.T) {
 				"SONAR_TLS_LETSENCRYPT_CA_INSECURE=true",
 				"SONAR_MODULES_ENABLED=api,telegram,lark",
 				"SONAR_MODULES_API_ADMIN=<TOKEN>",
+				"SONAR_MODULES_API_AUDIT_TOKEN=test-audit-reader-0000000000000002",
 				"SONAR_MODULES_TELEGRAM_ADMIN=1337",
 				"SONAR_MODULES_TELEGRAM_TOKEN=<BOT_TOKEN>",
 				"SONAR_MODULES_LARK_ADMIN=<ADMIN_ID>",
@@ -220,6 +223,7 @@ func TestConfig_Env(t *testing.T) {
 
 	// Test API
 	assert.Equal(t, "<TOKEN>", cfg.Modules.API.Admin)
+	assert.Equal(t, "test-audit-reader-0000000000000002", cfg.Modules.API.AuditToken)
 
 	// Test Telegram module config
 	assert.EqualValues(t, 1337, cfg.Modules.Telegram.Admin)

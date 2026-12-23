@@ -8,7 +8,59 @@ package database
 import (
 	"context"
 	"time"
+
+	"uuid"
 )
+
+const auditChanges = `-- name: AuditChanges :many
+SELECT id, uuid, created_at, action, resource_type, source, actor_name,
+  CASE WHEN resource_type = 'user' THEN COALESCE(resource->>'name', '') ELSE '' END::text AS user_name
+FROM audit_records
+WHERE id > $1
+  AND resource_type IN ('user', 'payload', 'dns_record', 'http_route')
+ORDER BY id
+LIMIT $2
+`
+
+type AuditChangesRow struct {
+	ID           int64                   `db:"id"`
+	UUID         uuid.UUID               `db:"uuid"`
+	CreatedAt    time.Time               `db:"created_at"`
+	Action       AuditRecordActionType   `db:"action"`
+	ResourceType AuditRecordResourceType `db:"resource_type"`
+	Source       AuditRecordSourceType   `db:"source"`
+	ActorName    string                  `db:"actor_name"`
+	UserName     string                  `db:"user_name"`
+}
+
+func (q *Queries) AuditChanges(ctx context.Context, afterID int64, pageLimit int64) ([]*AuditChangesRow, error) {
+	rows, err := q.db.Query(ctx, auditChanges, afterID, pageLimit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []*AuditChangesRow{}
+	for rows.Next() {
+		var i AuditChangesRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.UUID,
+			&i.CreatedAt,
+			&i.Action,
+			&i.ResourceType,
+			&i.Source,
+			&i.ActorName,
+			&i.UserName,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, &i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
 
 const auditRecordsCreate = `-- name: AuditRecordsCreate :one
 INSERT INTO audit_records (

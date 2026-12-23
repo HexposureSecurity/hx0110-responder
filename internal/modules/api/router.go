@@ -41,5 +41,10 @@ func (api *API) Handler() http.Handler {
 	mux.Handle("GET /audit-records", admin(api.AuditRecordsList))
 	mux.Handle("GET /audit-records/{id}", admin(api.AuditRecordsGet))
 
-	return api.checkAuth(mux)
+	// Only these read-only endpoints can be reached with the audit token.
+	integration := http.NewServeMux()
+	integration.HandleFunc("GET /integration/v1/me", api.integrationMe)
+	integration.HandleFunc("GET /integration/v1/audit", api.integrationAudit)
+	mux.Handle("/integration/v1/", integration)
+	return api.checkAuth(mux, integration)
 }
